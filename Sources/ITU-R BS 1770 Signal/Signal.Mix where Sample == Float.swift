@@ -62,9 +62,9 @@
         }
 
         /// The voice and what lies under it as `mixed(music:effects:voice:speech:peak:loudness:ceiling:)` adds them,
-        /// before the whole is brought to its loudness: the voice at `speech` in the middle, and the music giving way
-        /// under it with the effects beside it. The two added are that mix before it is levelled, so one set against
-        /// the other says how far the voice lies over what could cover it.
+        /// before the whole is brought to its loudness: the voice at `speech` in the middle, and the music and the
+        /// effects giving way under it as `under(_:with:key:)` lays them. The two added are that mix before it is
+        /// levelled, so one set against the other says how far the voice lies over what could cover it.
         public func apart(
             music: Signal<Float>,
             effects: Signal<Float>,
@@ -74,21 +74,24 @@
         ) throws(ITU.R.BS.`1770`.Error) -> (voice: Signal<Float>, under: Signal<Float>) {
             let level = try Self.level(voice, speech: speech, peak: peak)
             return try ITU.R.BS.`1770`.Error.lifted { () throws(Signal<Float>.Error) in
-                let count = level.count
-                let under = try ducking(music, under: level).ducked
-                    .mixed(with: try effects.fitted(to: count), at: 0)
-                    .cropped(from: 0, count: count)
-                return (try level.panned(0), under)
+                try (level.panned(0), under(music, with: effects, key: level))
             }
         }
 
+        /// Below this, in cycles a second, the voice is taken away where it enters the mix: what thumps there is a
+        /// plosive or the stand, not speech.
+        static var lowest: Float { 80 }
+
+        /// The voice as it enters the mix: its first channel through a gentle high-pass at `lowest`, of the second
+        /// order and at a damping of √2, which does not ring, then brought to `speech` below `peak`.
         static func level(
             _ voice: Signal<Float>,
             speech: ITU.R.BS.`1770`.Loudness,
             peak: Signal<Float>.Decibel
         ) throws(ITU.R.BS.`1770`.Error) -> Signal<Float> {
             let said = try ITU.R.BS.`1770`.Error.lifted { () throws(Signal<Float>.Error) in try Signal<Float>(rate: voice.rate, channels: [voice.channel(0)]) }
-            return try said.normalized(to: speech, below: peak)
+            let lowest = Self.lowest
+            return try said.filtered(.high, damping: Float(2).squareRoot(), cutoff: { _ in lowest }).normalized(to: speech, below: peak)
         }
     }
 #endif

@@ -33,5 +33,19 @@
             let added = try apart.under.mixed(with: apart.voice, at: 0).normalized(to: -16, below: -1)
             #expect(added == whole)
         }
+
+        @Test func `the voice enters the mix without what lies under 80 cycles a second`() throws {
+            let rate = try Rate(Integer(48_000))
+            let voice = try Signal<Float>(rate: rate, channels: 1, count: 96_000) { tick, _ in
+                let time = Double(Int(bitPattern: tick)) / 48_000
+                return Float(0.2 * Double.math.sin(2 * Double.pi * 30 * time) + 0.2 * Double.math.sin(2 * Double.pi * 1_000 * time))
+            }
+            let silence = try Signal<Float>(rate: rate, channels: 2, count: 96_000, repeating: 0)
+            let mix = Signal<Float>.Mix()
+            let heard = try mix.apart(music: silence, effects: silence, voice: voice, speech: -19, peak: -2).voice
+            let low = heard.power(at: 30, window: 4_800, hop: 4_800)
+            let high = heard.power(at: 1_000, window: 4_800, hop: 4_800)
+            #expect(low < 0.1 * high)
+        }
     }
 #endif
