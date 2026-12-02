@@ -61,6 +61,27 @@
             return try ITU.R.BS.`1770`.Error.lifted { () throws(Signal<Float>.Error) in try ducking(music, under: level) }
         }
 
+        /// The voice and what lies under it as `mixed(music:effects:voice:speech:peak:loudness:ceiling:)` adds them,
+        /// before the whole is brought to its loudness: the voice at `speech` in the middle, and the music giving way
+        /// under it with the effects beside it. The two added are that mix before it is levelled, so one set against
+        /// the other says how far the voice lies over what could cover it.
+        public func apart(
+            music: Signal<Float>,
+            effects: Signal<Float>,
+            voice: Signal<Float>,
+            speech: ITU.R.BS.`1770`.Loudness,
+            peak: Signal<Float>.Decibel
+        ) throws(ITU.R.BS.`1770`.Error) -> (voice: Signal<Float>, under: Signal<Float>) {
+            let level = try Self.level(voice, speech: speech, peak: peak)
+            return try ITU.R.BS.`1770`.Error.lifted { () throws(Signal<Float>.Error) in
+                let count = level.count
+                let under = try ducking(music, under: level).ducked
+                    .mixed(with: try effects.fitted(to: count), at: 0)
+                    .cropped(from: 0, count: count)
+                return (try level.panned(0), under)
+            }
+        }
+
         static func level(
             _ voice: Signal<Float>,
             speech: ITU.R.BS.`1770`.Loudness,
