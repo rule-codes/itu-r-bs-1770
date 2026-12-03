@@ -20,7 +20,8 @@
         }
 
         @Test(arguments: [(ITU.R.BS.`1770`.Loudness(-14.0), Signal<Float>.Decibel(-1.0)), (-23.0, -1.0), (-9.0, -1.5)])
-        func `a sound brought to a loudness measures within 0.1 LU of it and its true peak at or under the ceiling`(target: (loudness: ITU.R.BS.`1770`.Loudness, ceiling: Signal<Float>.Decibel)) throws {
+        func `a sound brought to a loudness measures within 0.1 LU of it and its true peak at or under the ceiling`(target: (loudness: ITU.R.BS.`1770`.Loudness, ceiling: Signal<Float>.Decibel)) throws
+        {
             let loud = try Self.mix().normalized(to: target.loudness, below: target.ceiling)
             let measured = try ITU.R.BS.`1770`.Programme(loud)
             #expect(abs(measured.loudness - target.loudness) <= 0.1, "\(measured.loudness) LUFS")
