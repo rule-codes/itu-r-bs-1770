@@ -19,7 +19,7 @@ let package = Package(
         .trait(name: "Signal", description: "ITU-R BS 1770 Signal: a Signal<Float> of swift-signal measured, balanced and brought to a loudness")
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/itu", branch: "main"),
+        .package(url: "https://github.com/rule-codes/itu-r-bs", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9899", branch: "main"),
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
         .package(url: "https://github.com/rule-codes/numeric", branch: "main"),
@@ -29,7 +29,7 @@ let package = Package(
         .target(
             name: "ITU-R BS 1770",
             dependencies: [
-                .product(name: "ITU", package: "itu"),
+                .product(name: "ITU-R BS", package: "itu-r-bs"),
                 .product(name: "ISO 9899", package: "iso-9899"),
             ]
         ),
