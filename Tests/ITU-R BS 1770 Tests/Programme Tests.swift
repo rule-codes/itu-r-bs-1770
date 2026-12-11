@@ -40,8 +40,6 @@ import Testing
         let quiet = Self.sine(decibels: -45, seconds: 5)
         let silence = [Float](repeating: 0, count: tone.count)
         let alone = try Self.stereo(tone).loudness
-        // 47 blocks lie wholly in the tone and three straddle its end, holding 3/4, 1/2 and 1/4 of
-        // its power; all 50 pass both gates, and every block after them fails one.
         let straddled = alone.shifted(by: 10 * ISO.`9899`.Math.log10(48.5 / 50))
         let trailingSilence = try Self.stereo(tone + silence).loudness
         let trailingQuiet = try Self.stereo(tone + quiet).loudness

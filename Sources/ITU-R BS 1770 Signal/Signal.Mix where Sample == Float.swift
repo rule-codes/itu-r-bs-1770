@@ -61,10 +61,6 @@
             return try ITU.R.BS.`1770`.Error.lifted { () throws(Signal<Float>.Error) in try ducking(music, under: level) }
         }
 
-        /// The voice and what lies under it as `mixed(music:effects:voice:speech:peak:loudness:ceiling:)` adds them,
-        /// before the whole is brought to its loudness: the voice at `speech` in the middle, and the music and the
-        /// effects giving way under it as `under(_:with:key:)` lays them. The two added are that mix before it is
-        /// levelled, so one set against the other says how far the voice lies over what could cover it.
         public func apart(
             music: Signal<Float>,
             effects: Signal<Float>,
@@ -78,12 +74,8 @@
             }
         }
 
-        /// Below this, in cycles a second, the voice is taken away where it enters the mix: what thumps there is a
-        /// plosive or the stand, not speech.
         static var lowest: Float { 80 }
 
-        /// The voice as it enters the mix: its first channel through a gentle high-pass at `lowest`, of the second
-        /// order and at a damping of √2, which does not ring, then brought to `speech` below `peak`.
         static func level(
             _ voice: Signal<Float>,
             speech: ITU.R.BS.`1770`.Loudness,
