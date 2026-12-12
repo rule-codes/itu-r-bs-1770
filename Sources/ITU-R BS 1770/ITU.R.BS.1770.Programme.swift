@@ -7,7 +7,7 @@ extension ITU.R.BS.`1770` {
         public let weights: [Double]
 
         public init(channels: [[Float]], rate: Double, weights: [Double]? = nil) throws(Error) {
-            guard Set(channels.map(\.count)).count <= 1 else {
+            guard channels.allSatisfy({ $0.count == channels.first?.count }) else {
                 throw .lengths(channels.map(\.count))
             }
             if let weights, weights.count != channels.count {
@@ -15,7 +15,7 @@ extension ITU.R.BS.`1770` {
             }
             self.channels = channels
             self.rate = rate
-            self.weights = weights ?? channels.map { _ in 1 }
+            self.weights = weights ?? [Double](repeating: 1, count: channels.count)
         }
     }
 }
