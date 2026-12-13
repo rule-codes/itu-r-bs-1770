@@ -1,6 +1,6 @@
 # itu-r-bs-1770
 
-Use this package when you need the integrated or momentary loudness of a piece of audio in LUFS, or its true peak in dBTP, as ITU-R BS.1770 defines them. Start from `ITU.R.BS.`1770`.Programme`, with one sample array per channel. Use `ITU.R.BS.`1770`.Biquad` only if you want the K-weighting filters on their own. `ITU-R BS 1770 Signal`, behind the package's `Signal` trait, which brings signal into the graph, measures a `Signal<Float>` of signal and sets its loudness: `ITU.R.BS.`1770`.Programme(_:)`, `normalized(to:below:)`, `balanced(under:by:gate:)`, and the steps of a `Signal.Mix` that need a loudness. It holds no target loudness of its own: every loudness and ceiling is the caller's.
+Use this package when you need the integrated or momentary loudness of a piece of audio in LUFS, or its true peak in dBTP, as ITU-R BS.1770 defines them. Start from `ITU.R.BS.`1770`.Programme`, with one sample array per channel. Use `ITU.R.BS.`1770`.Biquad` only if you want the K-weighting filters on their own. `ITU R BS 1770 Signal`, behind the package's `Signal` trait, which brings signal into the graph, measures a `Signal<Float>` of signal and sets its loudness: `ITU.R.BS.`1770`.Programme(_:)`, `normalized(to:below:)`, `balanced(under:by:gate:)`, and the steps of a `Signal.Mix` that need a loudness. It holds no target loudness of its own: every loudness and ceiling is the caller's.
 
 ## Laws
 

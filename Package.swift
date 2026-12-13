@@ -12,11 +12,11 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "ITU-R BS 1770", targets: ["ITU-R BS 1770"]),
-        .library(name: "ITU-R BS 1770 Signal", targets: ["ITU-R BS 1770 Signal"]),
+        .library(name: "ITU R BS 1770", targets: ["ITU R BS 1770"]),
+        .library(name: "ITU R BS 1770 Signal", targets: ["ITU R BS 1770 Signal"]),
     ],
     traits: [
-        .trait(name: "Signal", description: "ITU-R BS 1770 Signal: a Signal<Float> of swift-signal measured, balanced and brought to a loudness")
+        .trait(name: "Signal", description: "ITU R BS 1770 Signal: a Signal<Float> of swift-signal measured, balanced and brought to a loudness")
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/itu-r-bs", branch: "main"),
@@ -27,32 +27,32 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "ITU-R BS 1770",
+            name: "ITU R BS 1770",
             dependencies: [
                 .product(name: "ITU R BS", package: "itu-r-bs"),
                 .product(name: "ISO 9899", package: "iso-9899"),
             ]
         ),
         .target(
-            name: "ITU-R BS 1770 Signal",
+            name: "ITU R BS 1770 Signal",
             dependencies: [
-                .target(name: "ITU-R BS 1770"),
+                .target(name: "ITU R BS 1770"),
                 .product(name: "Signal", package: "signal"),
                 .product(name: "Numeric", package: "numeric"),
                 .product(name: "Rational", package: "rational"),
             ]
         ),
         .testTarget(
-            name: "ITU-R BS 1770 Tests",
+            name: "ITU R BS 1770 Tests",
             dependencies: [
-                .target(name: "ITU-R BS 1770"),
+                .target(name: "ITU R BS 1770"),
                 .product(name: "ISO 9899", package: "iso-9899"),
             ]
         ),
         .testTarget(
-            name: "ITU-R BS 1770 Signal Tests",
+            name: "ITU R BS 1770 Signal Tests",
             dependencies: [
-                .target(name: "ITU-R BS 1770 Signal"),
+                .target(name: "ITU R BS 1770 Signal"),
                 .product(name: "Signal", package: "signal"),
                 .product(name: "Numeric", package: "numeric"),
                 .product(name: "Rational", package: "rational"),
