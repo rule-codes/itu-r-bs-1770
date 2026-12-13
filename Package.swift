@@ -29,7 +29,7 @@ let package = Package(
         .target(
             name: "ITU-R BS 1770",
             dependencies: [
-                .product(name: "ITU-R BS", package: "itu-r-bs"),
+                .product(name: "ITU R BS", package: "itu-r-bs"),
                 .product(name: "ISO 9899", package: "iso-9899"),
             ]
         ),
