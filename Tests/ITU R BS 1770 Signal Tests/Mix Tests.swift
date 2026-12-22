@@ -18,20 +18,43 @@
         }
 
         @Test func `the voice and what lies under it, added, are the mix`() throws {
-            let rate = try Rate(Integer(48_000))
-            func tone(_ cycles: Double, _ level: Double, channels: Cardinal) throws -> Signal<Float> {
-                try Signal<Float>(rate: rate, channels: channels, count: 96_000) { tick, _ in
-                    Float(level * Double.math.sin(2 * Double.pi * cycles * Double(Int(bitPattern: tick)) / 48_000))
-                }
-            }
-            let music = try tone(220, 0.3, channels: 2)
-            let effects = try tone(1760, 0.05, channels: 2)
-            let voice = try tone(440, 0.2, channels: 1)
+            let music = try Self.tone(220, 0.3, channels: 2)
+            let effects = try Self.tone(1760, 0.05, channels: 2)
+            let voice = try Self.tone(440, 0.2, channels: 1)
             let mix = try Signal<Float>.Mix(depth: 9, full: 1, over: music, attack: .half, release: .half)
             let apart = try mix.apart(music: music, effects: effects, voice: voice, speech: -19, peak: -2)
             let whole = try mix.mixed(music: music, effects: effects, voice: voice, speech: -19, peak: -2, loudness: -16, ceiling: -1)
             let added = try apart.under.mixed(with: apart.voice, at: 0).normalized(to: -16, below: -1)
             #expect(added == whole)
+        }
+
+        static func tone(_ cycles: Double, _ level: Double, channels: Cardinal) throws -> Signal<Float> {
+            try Signal<Float>(rate: try Rate(Integer(48_000)), channels: channels, count: 96_000) { tick, _ in
+                Float(level * Double.math.sin(2 * Double.pi * cycles * Double(Int(bitPattern: tick)) / 48_000))
+            }
+        }
+
+        @Test func `music under a voice is balanced, then ducked, and with the voice brought to the loudness`() throws {
+            let music = try Self.tone(220, 0.3, channels: 2)
+            let voice = try Self.tone(440, 0.2, channels: 2)
+            let mix = Signal<Float>.Mix(depth: 9)
+            let bed = try mix.ducking(music, under: voice, by: 4)
+            #expect(try bed.open == music.balanced(under: voice, by: 4))
+            let open = try ITU.R.BS.`1770`.Programme(bed.open).loudness
+            #expect(try ITU.R.BS.`1770`.Programme(bed.ducked).loudness < open.shifted(by: -6))
+            let whole = try mix.mixed(music, under: voice, by: 4, loudness: -16, ceiling: -1)
+            #expect(try whole == bed.ducked.mixed(with: voice, at: 0).normalized(to: -16, below: -1))
+            #expect(abs(try ITU.R.BS.`1770`.Programme(whole).loudness - -16) <= 0.1)
+        }
+
+        @Test func `the ducked music is what lies under the voice where there are no effects`() throws {
+            let music = try Self.tone(220, 0.3, channels: 2)
+            let voice = try Self.tone(440, 0.2, channels: 1)
+            let silence = try Signal<Float>(rate: try Rate(Integer(48_000)), channels: 2, count: 96_000, repeating: 0)
+            let mix = Signal<Float>.Mix(depth: 9)
+            let bed = try mix.ducking(music: music, voice: voice, speech: -19, peak: -2)
+            #expect(bed.open == music)
+            #expect(try bed.ducked == mix.apart(music: music, effects: silence, voice: voice, speech: -19, peak: -2).under)
         }
 
         @Test func `the voice enters the mix without what lies under 80 cycles a second`() throws {

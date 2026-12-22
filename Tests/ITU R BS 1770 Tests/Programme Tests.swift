@@ -93,6 +93,15 @@ import Testing
         }
     }
 
+    @Test func `a programme without channels, or with empty ones, is silent and has no blocks`() throws {
+        for channels in [[], [[]], [[], []]] as [[[Float]]] {
+            let programme = try ITU.R.BS.`1770`.Programme(channels: channels, rate: 48_000)
+            #expect(programme.loudness == .silence)
+            #expect(programme.momentary.isEmpty)
+            #expect(programme.peak == -.infinity)
+        }
+    }
+
     @Test func `channels of different lengths are refused`() {
         #expect(throws: ITU.R.BS.`1770`.Programme.Error.lengths([3, 2])) {
             try ITU.R.BS.`1770`.Programme(channels: [[0, 0, 0], [0, 0]], rate: 48_000)

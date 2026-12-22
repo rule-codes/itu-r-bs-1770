@@ -38,7 +38,11 @@ extension ITU.R.BS.`1770`.Programme {
         let shelf = ITU.R.BS.`1770`.Biquad.shelf(at: rate)
         let pass = ITU.R.BS.`1770`.Biquad.highPass(at: rate)
         let sums = channels.map { channel in
-            pass.filtered(shelf.filtered(channel.map(Double.init))).reduce(into: [0.0]) { $0.append(($0.last ?? 0) + $1 * $1) }
+            var sum = 0.0
+            return pass.filtered(shelf.filtered(channel.map(Double.init))).reduce(into: [0.0]) {
+                sum += $1 * $1
+                $0.append(sum)
+            }
         }
         let block = Int((rate * 0.4).rounded())
         let step = Int((rate * 0.1).rounded())

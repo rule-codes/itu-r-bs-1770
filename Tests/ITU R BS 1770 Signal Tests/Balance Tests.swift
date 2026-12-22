@@ -35,11 +35,13 @@
         }
 
         @Test
-        func `Silence, or a sound balanced under silence, is returned unchanged`() throws {
+        func `Silence, a sound shorter than one block, or a sound balanced under silence, is returned unchanged`() throws {
             let silence = try Signal<Float>(rate: try Rate(Integer(48_000)), channels: 2, count: 48_000, repeating: 0)
             let tone = try Self.sine(440, level: 0.2, seconds: 1)
             #expect(try silence.balanced(under: tone, by: 3) == silence)
             #expect(try tone.balanced(under: silence, by: 3) == tone)
+            let short = try tone.cropped(from: .zero, count: 1_000)
+            #expect(try short.balanced(under: tone, by: 3) == short)
         }
     }
 #endif
