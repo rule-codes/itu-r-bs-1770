@@ -53,9 +53,9 @@ let package = Package(
             name: "ITU R BS 1770 Signal Tests",
             dependencies: [
                 .target(name: "ITU R BS 1770 Signal"),
-                .product(name: "Signal", package: "signal"),
-                .product(name: "Numeric", package: "numeric"),
-                .product(name: "Rational", package: "rational"),
+                .product(name: "Signal", package: "signal", condition: .when(traits: ["Signal"])),
+                .product(name: "Numeric", package: "numeric", condition: .when(traits: ["Signal"])),
+                .product(name: "Rational", package: "rational", condition: .when(traits: ["Signal"])),
             ]
         ),
     ],
