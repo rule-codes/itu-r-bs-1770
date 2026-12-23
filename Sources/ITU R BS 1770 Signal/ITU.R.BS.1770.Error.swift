@@ -3,7 +3,7 @@
     public import Signal
 
     extension ITU.R.BS.`1770` {
-        public enum Error: Swift::Error, Hashable, Sendable {
+        public enum Error: Swift::Error, Hashable {
             case signal(Signal<Float>.Error)
             case programme(ITU.R.BS.`1770`.Programme.Error)
         }
