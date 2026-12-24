@@ -10,7 +10,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/itu-r-bs-1770", branch: "main")`
 - `.product(name: "ITU R BS 1770", package: "itu-r-bs-1770")`
-- `.product(name: "ITU R BS 1770 Signal", package: "itu-r-bs-1770")`
+- `.product(name: "ITU R BS 1770 Signal", package: "itu-r-bs-1770")`, which needs `traits: ["Signal"]` on the `.package` line
 
 ## Products
 
