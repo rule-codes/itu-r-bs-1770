@@ -1,20 +1,14 @@
 import ISO_9899
+import Product_Macro
 
 extension ITU.R.BS.`1770` {
+    @Memberwise
     public struct Biquad: Sendable, Hashable {
         public let b0: Double
         public let b1: Double
         public let b2: Double
         public let a1: Double
         public let a2: Double
-
-        public init(b0: Double, b1: Double, b2: Double, a1: Double, a2: Double) {
-            self.b0 = b0
-            self.b1 = b1
-            self.b2 = b2
-            self.a1 = a1
-            self.a2 = a2
-        }
     }
 }
 

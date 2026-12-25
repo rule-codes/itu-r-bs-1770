@@ -24,6 +24,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
         .package(url: "https://github.com/rule-codes/numeric", branch: "main"),
         .package(url: "https://github.com/rule-codes/rational", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -31,6 +32,7 @@ let package = Package(
             dependencies: [
                 .product(name: "ITU R BS", package: "itu-r-bs"),
                 .product(name: "ISO 9899", package: "iso-9899"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .target(
