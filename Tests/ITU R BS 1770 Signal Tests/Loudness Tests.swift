@@ -46,7 +46,7 @@
         @Test func `a programme of a sound has its channels at its rate`() throws {
             let sound = try Self.mix()
             let programme = try ITU.R.BS.`1770`.Programme(sound)
-            #expect(programme.rate == 48_000 && programme.channels == [sound.channel(0), sound.channel(1)])
+            #expect(try programme.rate == 48_000 && programme.channels == [sound.channel(0), sound.channel(1)])
         }
 
         @Test func `a sound the passes cannot settle is still held at or under the ceiling`() throws {
