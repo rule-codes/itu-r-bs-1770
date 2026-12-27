@@ -5,6 +5,8 @@ extension ITU.R.BS.`1770` {
         public let channels: [[Float]]
         public let rate: Double
         public let weights: [Double]
+        let block: Int
+        let step: Int
 
         public init(channels: [[Float]], rate: Double, weights: [Double]? = nil) throws(Error) {
             guard channels.allSatisfy({ $0.count == channels.first?.count }) else {
@@ -13,9 +15,18 @@ extension ITU.R.BS.`1770` {
             if let weights, weights.count != channels.count {
                 throw .weights(channels: channels.count, weights: weights.count)
             }
+            guard
+                let block = Int(exactly: (rate * 0.4).rounded()),
+                let step = Int(exactly: (rate * 0.1).rounded()),
+                block > 0, step > 0
+            else {
+                throw .rate(rate)
+            }
             self.channels = channels
             self.rate = rate
             self.weights = weights ?? [Double](repeating: 1, count: channels.count)
+            self.block = block
+            self.step = step
         }
     }
 }
@@ -37,20 +48,31 @@ extension ITU.R.BS.`1770`.Programme {
     var powers: [Double] {
         let shelf = ITU.R.BS.`1770`.Biquad.shelf(at: rate)
         let pass = ITU.R.BS.`1770`.Biquad.highPass(at: rate)
-        let sums = channels.map { channel in
+        var powers: [Double] = []
+        for (channel, weight) in zip(channels, weights) {
             var sum = 0.0
-            return pass.filtered(shelf.filtered(channel.map(Double.init))).reduce(into: [0.0]) {
-                sum += $1 * $1
-                $0.append(sum)
+            var sums = [0.0]
+            sums.reserveCapacity(channel.count)
+            for sample in pass.filtered(shelf.filtered(channel.map(Double.init))) {
+                sum += sample * sample
+                sums.append(sum)
             }
+            let own = energies(sums).map { weight * $0 / Double(block) }
+            powers = powers.isEmpty ? own : zip(powers, own).map { $0 + $1 }
         }
-        let block = Int((rate * 0.4).rounded())
-        let step = Int((rate * 0.1).rounded())
-        let count = channels.first?.count ?? 0
-        guard count >= block else { return [] }
-        return stride(from: 0, through: count - block, by: step).map { start in
-            zip(sums, weights).reduce(0.0) { $0 + $1.1 * ($1.0[start + block] - $1.0[start]) / Double(block) }
+        return powers
+    }
+
+    func energies(_ sums: [Double]) -> [Double] {
+        var energies: [Double] = []
+        var starts = sums[...]
+        var ends = sums.dropFirst(block)
+        while let start = starts.first, let end = ends.first {
+            energies.append(end - start)
+            starts = starts.dropFirst(step)
+            ends = ends.dropFirst(step)
         }
+        return energies
     }
 
     static func level(_ power: Double) -> ITU.R.BS.`1770`.Loudness {
@@ -66,49 +88,31 @@ extension ITU.R.BS.`1770`.Programme {
         channels.map(Self.peaks(of:))
     }
 
-    static let taps = 16
+    static let kernel: [SIMD4<Double>] = (-15...16).map { tap in
+        SIMD4(Self.weight(tap, phase: 0.25), Self.weight(tap, phase: 0.5), Self.weight(tap, phase: 0.75), 0)
+    }
 
-    static let kernel: [[Double]] = (1...3).map { phase in
-        (-taps + 1...taps).map { k -> Double in
-            let t = Double(k) - Double(phase) / 4
-            let window = 0.5 + 0.5 * ISO.`9899`.Math.cos(Double.pi * t / Double(taps))
-            return (t == 0 ? 1 : ISO.`9899`.Math.sin(Double.pi * t) / (Double.pi * t)) * window
-        }
+    static func weight(_ tap: Int, phase: Double) -> Double {
+        let t = Double(tap) - phase
+        let window = 0.5 + 0.5 * ISO.`9899`.Math.cos(Double.pi * t / 16)
+        return ISO.`9899`.Math.sin(Double.pi * t) / (Double.pi * t) * window
     }
 
     static func peaks(of channel: [Float]) -> [Double] {
-        let span = 2 * taps
-        let (first, second, third) = (kernel[0], kernel[1], kernel[2])
-        var padded = [Double](repeating: 0, count: channel.count + span)
-        for index in channel.indices {
-            padded[index + taps - 1] = Double(channel[index])
-        }
-        var peaks = [Double](repeating: 0, count: channel.count)
-        for index in channel.indices {
-            var (quarter, half, threeQuarters) = (0.0, 0.0, 0.0)
-            var tap = 0
-            while tap < span {
-                let sample = padded[index + tap]
-                quarter += sample * first[tap]
-                half += sample * second[tap]
-                threeQuarters += sample * third[tap]
-                tap += 1
+        let kernel = kernel
+        var padded: [Double] = []
+        let (capacity, overflow) = channel.count.addingReportingOverflow(15)
+        if !overflow { padded.reserveCapacity(capacity) }
+        for _ in 0..<15 { padded.append(0) }
+        padded.append(contentsOf: channel.lazy.map(Double.init))
+        var window = padded[...]
+        return channel.map { sample in
+            var sums = SIMD4<Double>.zero
+            for (near, weights) in zip(window, kernel) {
+                sums += near * weights
             }
-            peaks[index] = max(abs(padded[index + taps - 1]), abs(quarter), abs(half), abs(threeQuarters))
+            window = window.dropFirst()
+            return max(Double(sample).magnitude, sums.x.magnitude, sums.y.magnitude, sums.z.magnitude)
         }
-        return peaks
-    }
-
-    static func peak(at index: Int, of channel: [Float]) -> Double {
-        var highest = Double(abs(channel[index]))
-        for phase in kernel {
-            var sum = 0.0
-            for (offset, weight) in zip(-taps + 1...taps, phase) {
-                let source = index + offset
-                if channel.indices.contains(source) { sum += Double(channel[source]) * weight }
-            }
-            highest = max(highest, abs(sum))
-        }
-        return highest
     }
 }

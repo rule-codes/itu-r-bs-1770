@@ -23,8 +23,8 @@
             loudness: ITU.R.BS.`1770`.Loudness,
             ceiling: Signal<Float>.Decibel
         ) throws(ITU.R.BS.`1770`.Error) -> Signal<Float> {
-            let bed = try ducking(music, under: voice, by: difference).ducked
-            let whole = try ITU.R.BS.`1770`.Error.lifted { () throws(Signal<Float>.Error) in try bed.mixed(with: voice, at: 0) }
+            let bed = try music.balanced(under: voice, by: difference)
+            let whole = try ITU.R.BS.`1770`.Error.lifted { () throws(Signal<Float>.Error) in try mixed(bed, under: voice) }
             return try whole.normalized(to: loudness, below: ceiling)
         }
 

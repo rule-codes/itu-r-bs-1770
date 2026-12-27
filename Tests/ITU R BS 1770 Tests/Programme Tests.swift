@@ -15,6 +15,65 @@ import Testing
         try ITU.R.BS.`1770`.Programme(channels: [samples, samples], rate: rate)
     }
 
+    static func peak(at index: Int, of channel: [Float]) -> Double {
+        var highest = Double(abs(channel[index]))
+        for phase in 1...3 {
+            var sum = 0.0
+            for offset in -15...16 where channel.indices.contains(index + offset) {
+                let t = Double(offset) - Double(phase) / 4
+                let window = 0.5 + 0.5 * ISO.`9899`.Math.cos(Double.pi * t / 16)
+                sum += Double(channel[index + offset]) * (ISO.`9899`.Math.sin(Double.pi * t) / (Double.pi * t) * window)
+            }
+            highest = max(highest, abs(sum))
+        }
+        return highest
+    }
+
+    static func powers(of programme: ITU.R.BS.`1770`.Programme) -> [Double] {
+        let shelf = ITU.R.BS.`1770`.Biquad.shelf(at: programme.rate)
+        let pass = ITU.R.BS.`1770`.Biquad.highPass(at: programme.rate)
+        let sums = programme.channels.map { channel in
+            pass.filtered(shelf.filtered(channel.map(Double.init))).reduce(into: [0.0]) { $0.append(($0.last ?? 0) + $1 * $1) }
+        }
+        let block = Int((programme.rate * 0.4).rounded())
+        let step = Int((programme.rate * 0.1).rounded())
+        let count = programme.channels.first?.count ?? 0
+        guard count >= block else { return [] }
+        return stride(from: 0, through: count - block, by: step).map { start in
+            zip(sums, programme.weights).reduce(0.0) { $0 + $1.1 * ($1.0[start + block] - $1.0[start]) / Double(block) }
+        }
+    }
+
+    @Test(arguments: [0, -48_000, 4.9, .nan, .infinity, 1e300])
+    func `a rate without a step of 100 ms in whole samples is refused`(rate: Double) {
+        do throws(ITU.R.BS.`1770`.Programme.Error) {
+            _ = try ITU.R.BS.`1770`.Programme(channels: [[0, 1, 0]], rate: rate)
+            Issue.record("\(rate) is taken as a rate")
+        } catch {
+            guard case .rate(let refused) = error else {
+                Issue.record("\(error)")
+                return
+            }
+            #expect(refused == rate || refused.isNaN && rate.isNaN)
+        }
+    }
+
+    @Test(arguments: [5, 1e18])
+    func `the lowest and a very high rate have blocks of 400 ms`(rate: Double) throws {
+        let programme = try ITU.R.BS.`1770`.Programme(channels: [[0, 1, 0]], rate: rate)
+        #expect(programme.momentary.count == (rate == 5 ? 2 : 0))
+    }
+
+    @Test(arguments: [0, 1, 3, 4, 5, 47, 1_000, 19_199, 19_200, 19_201, 24_000, 50_000])
+    func `the power of each block is the weighted mean square of its samples, over all channels`(count: Int) throws {
+        let left = Self.sine(decibels: -12, seconds: 2).prefix(count)
+        let right = Self.sine(decibels: -30, hertz: 80, phase: 1, seconds: 2).prefix(count)
+        for rate in [48_000.0, 4_800] {
+            let programme = try ITU.R.BS.`1770`.Programme(channels: [Array(left), Array(right)], rate: rate, weights: [1, 1.41])
+            #expect(programme.powers == Self.powers(of: programme))
+        }
+    }
+
     @Test func `the K-weighting reproduces the recommendation's 48 kHz coefficients`() {
         let shelf = ITU.R.BS.`1770`.Biquad.shelf(at: 48_000)
         let pass = ITU.R.BS.`1770`.Biquad.highPass(at: 48_000)
@@ -88,7 +147,7 @@ import Testing
             "empty": [],
         ]
         for (name, channel) in signals {
-            let plain = channel.indices.map { ITU.R.BS.`1770`.Programme.peak(at: $0, of: channel) }
+            let plain = channel.indices.map { Self.peak(at: $0, of: channel) }
             #expect(ITU.R.BS.`1770`.Programme.peaks(of: channel) == plain, "\(name)")
         }
     }

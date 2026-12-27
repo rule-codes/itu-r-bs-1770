@@ -11,8 +11,8 @@
         ) throws(ITU.R.BS.`1770`.Error) -> Self {
             let moments = try ITU.R.BS.`1770`.Programme(other).momentary.filter { $0 > gate }.sorted()
             let loudest = try ITU.R.BS.`1770`.Programme(self).momentary.max() ?? .silence
-            guard !moments.isEmpty, loudest.isFinite else { return self }
-            let shift = (moments[moments.count / 2] - loudest) - Double(difference.value)
+            guard let median = moments.dropFirst(moments.count / 2).first, loudest.isFinite else { return self }
+            let shift = (median - loudest) - Double(difference.value)
             return scaled(by: Float(Double.math.pow(10, shift / 20)))
         }
     }

@@ -47,6 +47,14 @@
             #expect(abs(try ITU.R.BS.`1770`.Programme(whole).loudness - -16) <= 0.1)
         }
 
+        @Test func `music and a voice at two rates are refused with the error of the signal`() throws {
+            let music = try Self.tone(220, 0.3, channels: 2)
+            let voice = try Signal<Float>(rate: try Rate(Integer(44_100)), channels: 2, count: 96_000, repeating: 0.1)
+            #expect(throws: ITU.R.BS.`1770`.Error.signal(.rate)) {
+                try Signal<Float>.Mix().ducking(music, under: voice, by: 4)
+            }
+        }
+
         @Test func `the ducked music is what lies under the voice where there are no effects`() throws {
             let music = try Self.tone(220, 0.3, channels: 2)
             let voice = try Self.tone(440, 0.2, channels: 1)

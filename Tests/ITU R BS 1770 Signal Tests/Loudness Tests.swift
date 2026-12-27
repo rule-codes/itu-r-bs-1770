@@ -29,6 +29,20 @@
             #expect(loud.rate == (try Self.mix()).rate && loud.channels == 2 && loud.count == 144_000)
         }
 
+        @Test func `a sound the limiter holds back in the first pass is brought to its loudness by a later one`() throws {
+            let sound = try Self.mix().cropped(from: .zero, count: 48_000)
+            let measured = try ITU.R.BS.`1770`.Programme(try sound.normalized(to: -6, below: -1))
+            #expect(abs(measured.loudness - -6) <= 0.1, "\(measured.loudness) LUFS")
+            #expect(measured.peak <= -1, "\(measured.peak) dBTP")
+        }
+
+        @Test func `a sound under a ceiling of no amplitude is silence`() throws {
+            let sound = try Self.mix().cropped(from: .zero, count: 24_000)
+            let held = try sound.normalized(to: -14, below: Signal<Float>.Decibel(-.infinity))
+            #expect(held.samples.allSatisfy { $0 == 0 })
+            #expect(held.count == 24_000)
+        }
+
         @Test func `a sound of one channel is brought to its loudness too`() throws {
             let mono = try Signal(rate: try Rate(Integer(48_000)), channels: [try Self.mix().channel(0)])
             let measured = try ITU.R.BS.`1770`.Programme(try mono.normalized(to: -16, below: -1))
@@ -41,6 +55,14 @@
             #expect(try silence.normalized(to: -14, below: -1) == silence)
             let short = try Self.mix().cropped(from: .zero, count: 1_000)
             #expect(try short.normalized(to: -14, below: -1) == short)
+        }
+
+        @Test(arguments: [Integer(4), Integer(1) << 100])
+        func `a sound at a rate without blocks is refused`(frequency: Integer) throws {
+            let sound = try Signal<Float>(rate: try Rate(frequency), channels: 1, count: 8, repeating: 0.5)
+            let hertz = sound.rate.frequency.approximation(as: Double.self)
+            #expect(throws: ITU.R.BS.`1770`.Error.programme(.rate(hertz))) { try sound.normalized(to: -14, below: -1) }
+            #expect(throws: ITU.R.BS.`1770`.Error.programme(.rate(hertz))) { try ITU.R.BS.`1770`.Programme(sound) }
         }
 
         @Test func `a programme of a sound has its channels at its rate`() throws {

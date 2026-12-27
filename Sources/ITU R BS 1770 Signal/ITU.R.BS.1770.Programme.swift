@@ -5,8 +5,8 @@
     extension ITU.R.BS.`1770`.Programme {
         public init(_ sound: Signal<Float>) throws(ITU.R.BS.`1770`.Error) {
             let channels = try ITU.R.BS.`1770`.Error.lifted { () throws(Signal<Float>.Error) in
-                try (0..<Int(bitPattern: sound.channels)).map { (channel: Int) throws(Signal<Float>.Error) in
-                    try sound.channel(Ordinal(UInt(channel)))
+                try (0..<UInt(sound.channels)).map { (channel: UInt) throws(Signal<Float>.Error) in
+                    try sound.channel(Ordinal(channel))
                 }
             }
             do throws(ITU.R.BS.`1770`.Programme.Error) {
