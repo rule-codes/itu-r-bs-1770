@@ -1,10 +1,12 @@
 # itu-r-bs-1770
 
+An independent implementation of ITU R BS 1770. Not affiliated with, endorsed by or certified by the ITU.
+
 Use this package when you need the integrated or momentary loudness of a piece of audio in LUFS, or its true peak in dBTP, as ITU-R BS.1770 defines them.
 
 Class: standard.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
