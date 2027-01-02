@@ -10,7 +10,7 @@ extension ITU.R.BS.`1770` {
 
         public init(channels: [[Float]], rate: Double, weights: [Double]? = nil) throws(Error) {
             guard channels.allSatisfy({ $0.count == channels.first?.count }) else {
-                throw .lengths(channels.map(\.count))
+                throw .lengths(channels.map({ $0.count }))
             }
             if let weights, weights.count != channels.count {
                 throw .weights(channels: channels.count, weights: weights.count)
